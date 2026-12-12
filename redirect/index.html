@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://shiroleestudio.com/coffee/">
+  <title>커피 레시피가 이사했습니다</title>
+  <style>
+    body { margin: 0; padding: 2rem 1.25rem; font: 16px/1.6 system-ui, sans-serif; background: #f3e7d8; color: #3a2a24; }
+    main { max-width: 32rem; margin: 0 auto; }
+    a, button { color: #3a2a24; font: inherit; font-weight: 700; }
+    button { margin-top: .5rem; padding: .5rem 1rem; border: 1px solid #3a2a24; border-radius: .5rem; background: #fff8ef; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>커피 레시피가 이사했습니다</h1>
+  <p>새 주소: <a id="go" href="https://shiroleestudio.com/coffee/">shiroleestudio.com/coffee</a></p>
+  <p id="note">이 브라우저에 저장된 레시피·기록·원두·설정을 들고 새 주소로 넘어가는 중입니다.</p>
+  <p id="big" hidden>저장된 데이터가 커서 주소에 실어 보낼 수 없습니다. 아래 단추로 백업 파일을 받은 뒤, 새 주소에서
+    설정 → 백업 → 불러오기로 넣어 주세요.<br><button type="button" id="dl">백업 파일 받기</button></p>
+</main>
+<script>
+/*
+ * 옛 주소(coffee.shiroleestudio.com) 넘김 페이지.
+ * 브라우저 저장소는 주소마다 따로라서, 여기 쌓인 'mcr:' 키를 전부 읽어 새 주소의 # 뒤에 실어 보낸다.
+ * # 뒤는 서버로 가지 않는다. 받는 쪽은 허브 저장소 apps/coffee/src/lib/migrate.ts (형식도 거기에 적혀 있다).
+ * 한 번 보낸 뒤에는 'mcr-moved' 표시를 남겨 다음부터는 데이터 없이 넘긴다 — 새 주소에서 지운 항목이 되살아나지 않게.
+ * 다시 보내야 하면 주소 끝에 ?again 을 붙여 연다. 옛 데이터는 지우지 않는다.
+ */
+(function () {
+  var TARGET = 'https://shiroleestudio.com/coffee/';
+  var MAX = 1500000; // 주소 길이 상한(브라우저마다 다름, 넉넉히 낮게)
+  var items = {}, n = 0, moved = false;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('mcr:') === 0) { items[k] = localStorage.getItem(k); n++; }
+    }
+    moved = localStorage.getItem('mcr-moved') !== null && location.search.indexOf('again') === -1;
+  } catch (e) { /* 저장소가 막힌 브라우저 — 데이터 없이 넘긴다 */ }
+
+  // 옛 서비스 워커와 캐시를 걷어 낸다 — 남아 있으면 오프라인일 때 옛 앱이 뜬다.
+  try {
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (key) { if (key.indexOf('mcr-') === 0) caches.delete(key); }); });
+  } catch (e) { /* 무시 */ }
+
+  function encode(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj)), bin = '';
+    for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  var url = TARGET;
+  if (n && !moved) url += '#mcr-import=' + encode({ v: 1, items: items });
+
+  if (url.length > MAX) {
+    // 너무 크면 새 앱의 백업 형식(version 2)으로 내려받게 한다.
+    document.getElementById('note').hidden = true;
+    document.getElementById('big').hidden = false;
+    document.getElementById('dl').onclick = function () {
+      function list(key) { try { return JSON.parse(items['mcr:' + key] || '[]'); } catch (e) { return []; } }
+      var backup = { version: 2, exportedAt: new Date().toISOString(), recipes: list('customRecipes'), logs: list('brewLogs'), beans: list('beans') };
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+      a.download = 'my-coffee-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+    };
+    return;
+  }
+  try { if (n) localStorage.setItem('mcr-moved', new Date().toISOString()); } catch (e) { /* 무시 */ }
+  location.replace(url);
+})();
+</script>
+</body>
+</html>
