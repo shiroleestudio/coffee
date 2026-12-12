@@ -22,7 +22,7 @@
 
 ## 이름
 
-이 저장소 이름은 `coffee` 가 아니어야 합니다(`coffee-redirect` 권장). GitHub Pages 는 조직 사이트의 `/<저장소이름>/` 경로를
+이 저장소 이름은 `coffee` 가 아니어야 합니다(지금 이름 `coffee-old`). GitHub Pages 는 조직 사이트의 `/<저장소이름>/` 경로를
 같은 이름의 프로젝트 사이트로 넘기므로, 이름이 `coffee` 이면 shiroleestudio.com/coffee/ 가 이 넘김 페이지로 되돌아와 빙빙 돕니다.
 
 ## 언제 없애나
