@@ -18,8 +18,9 @@
   <h1>커피 레시피가 이사했습니다</h1>
   <p>새 주소: <a id="go" href="https://shiroleestudio.com/coffee/">shiroleestudio.com/coffee</a></p>
   <p id="note">이 브라우저에 저장된 레시피·기록·원두·설정을 들고 새 주소로 넘어가는 중입니다.</p>
-  <p id="big" hidden>저장된 데이터가 커서 주소에 실어 보낼 수 없습니다. 아래 단추로 백업 파일을 받은 뒤, 새 주소에서
-    설정 → 백업 → 불러오기로 넣어 주세요.<br><button type="button" id="dl">백업 파일 받기</button></p>
+  <p id="big" hidden><span id="why">저장된 데이터가 커서 주소에 실어 보낼 수 없습니다.</span> 아래 단추로 백업 파일을 받은 뒤, 새 주소에서
+    설정 → 백업 → 불러오기로 넣어 주세요.<br><button type="button" id="dl">백업 파일 받기</button>
+    <a href="https://shiroleestudio.com/coffee/index.html">새 주소로 가기</a></p>
 </main>
 <script>
 /*
@@ -56,7 +57,17 @@
   var url = TARGET;
   if (n && !moved) url += '#mcr-import=' + encode({ v: 1, items: items });
 
-  if (url.length > MAX) {
+  // 되돌아옴 막기: 새 주소가 다시 이리로 넘어오면(GitHub Pages 경로가 아직 옛 저장소를 가리킬 때) 끝없이 돈다.
+  // 30초 안에 두 번째로 왔으면 넘기지 않고 백업 파일을 받게 한다.
+  var bounced = false;
+  try {
+    var last = Number(sessionStorage.getItem('mcr-hop') || 0);
+    bounced = last && Date.now() - last < 30000;
+    sessionStorage.setItem('mcr-hop', String(Date.now()));
+  } catch (e) { /* 무시 */ }
+
+  if (bounced || url.length > MAX) {
+    if (bounced) document.getElementById('why').textContent = '새 주소가 아직 열리지 않아 여기로 되돌아왔습니다.';
     // 너무 크면 새 앱의 백업 형식(version 2)으로 내려받게 한다.
     document.getElementById('note').hidden = true;
     document.getElementById('big').hidden = false;
